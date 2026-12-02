@@ -23,6 +23,7 @@ COMPONENT_BLOCKERS = {
     "authorization_unverified": "authorization",
     "orb_unverified": "orb",
     "scanner_stale": "scanner",
+    "scanner_unverified": "scanner",
     "runtime_unverified": "runtime",
     "reconciliation_unverified": "reconciliation",
 }

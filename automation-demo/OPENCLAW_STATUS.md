@@ -30,12 +30,13 @@ Validation rejects contradictions with `ValueError`; it never rewrites statuses.
 | authorization_unverified | authorization=ok | authorization=unknown, degraded, or blocked |
 | orb_unverified | orb=ok | orb=unknown, degraded, or blocked |
 | scanner_stale | scanner=ok | scanner=unknown, degraded, or blocked |
+| scanner_unverified | scanner=ok | scanner=unknown, degraded, or blocked |
 | runtime_unverified | runtime=ok | runtime=unknown, degraded, or blocked |
 | reconciliation_unverified | reconciliation=ok | reconciliation=unknown, degraded, or blocked |
 | telemetry_unavailable | Any of the six status fields=ok | Any combination of unknown, degraded, and blocked |
 | paper_endpoint_unverified | environment=paper | environment=unknown with authorization=unknown, degraded, or blocked |
 
-The existing rule also rejects authorization=ok whenever environment=unknown,
+The collector preserves a reported blocked or degraded authorization state when the paper endpoint is unverified; it downgrades only authorization=ok to unknown. The existing rule also rejects authorization=ok whenever environment=unknown,
 with or without blockers. Environment=paper by itself does not imply readiness,
 authorization, or healthy components.
 
@@ -45,6 +46,8 @@ partial gap, use the appropriate component code and retain `unknown` for the
 unobserved component. Independently established degraded conditions or blocked
 gates can remain non-ok even when full telemetry is unavailable. The validator
 does not establish that such independent evidence exists.
+
+The collector uses scanner_unverified when scanner status is unknown. It never infers scanner_stale from absent telemetry: that code requires independently established staleness from a separately reviewed upstream source. A degraded scanner state alone also does not establish staleness.
 
 Scoped blockers do not constrain unrelated components. For example,
 scanner=degraded plus scanner_stale can coexist with runtime=ok. An unverified
