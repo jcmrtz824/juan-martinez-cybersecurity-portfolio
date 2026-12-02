@@ -17,7 +17,7 @@ CODES = {
     "readiness": "readiness_unverified",
     "authorization": "authorization_unverified",
     "orb": "orb_unverified",
-    "scanner": "scanner_stale",
+    "scanner": "scanner_unverified",
     "runtime": "runtime_unverified",
     "reconciliation": "reconciliation_unverified",
 }
@@ -64,7 +64,10 @@ def make_snapshot(source, now=None):
     for name in COMPONENTS:
         result[name] = source[name]
     if result["environment"] == "unknown":
-        result["authorization"] = "unknown"  # never establish authorization by assumption
+        # Preserve independently reported denials/impairments; only an affirmative
+        # authorization claim is unsafe without a verified paper endpoint.
+        if result["authorization"] == "ok":
+            result["authorization"] = "unknown"
         result["blockers"] = ["paper_endpoint_unverified"]
     else:
         result["blockers"] = []
