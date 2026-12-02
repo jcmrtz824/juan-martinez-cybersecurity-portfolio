@@ -75,6 +75,47 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(output["authorization"], "unknown")
         self.assertIn("paper_endpoint_unverified", output["blockers"])
 
+    def test_unknown_endpoint_preserves_blocked_authorization(self):
+        item = sample()
+        item["environment"] = "unknown"
+        item["authorization"] = "blocked"
+        output = make_snapshot(item, NOW)
+        self.assertEqual(output["authorization"], "blocked")
+        self.assertIn("paper_endpoint_unverified", output["blockers"])
+        self.assertNotIn("authorization_unverified", output["blockers"])
+        self.assertTrue(validate(output, NOW))
+
+    def test_unknown_endpoint_preserves_degraded_authorization(self):
+        item = sample()
+        item["environment"] = "unknown"
+        item["authorization"] = "degraded"
+        output = make_snapshot(item, NOW)
+        self.assertEqual(output["authorization"], "degraded")
+        self.assertTrue(validate(output, NOW))
+
+    def test_unknown_scanner_uses_unverified_not_stale(self):
+        item = sample()
+        item["scanner"] = "unknown"
+        output = make_snapshot(item, NOW)
+        self.assertEqual(output["scanner"], "unknown")
+        self.assertIn("scanner_unverified", output["blockers"])
+        self.assertNotIn("scanner_stale", output["blockers"])
+        self.assertTrue(validate(output, NOW))
+
+    def test_degraded_scanner_not_inferred_stale(self):
+        item = sample()
+        item["scanner"] = "degraded"
+        output = make_snapshot(item, NOW)
+        self.assertNotIn("scanner_stale", output["blockers"])
+        self.assertNotIn("scanner_unverified", output["blockers"])
+
+    def test_scanner_unverified_cannot_claim_ok(self):
+        output = make_snapshot(sample(), NOW)
+        output["scanner"] = "ok"
+        output["blockers"].append("scanner_unverified")
+        with self.assertRaises(ValueError):
+            validate(output, NOW)
+
     def test_no_raw_fields_are_exported(self):
         item = sample()
         item["positions"] = [{"symbol": "SECRET"}]
